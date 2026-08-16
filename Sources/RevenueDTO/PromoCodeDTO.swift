@@ -1,6 +1,27 @@
 import Foundation
 import Vapor
 
+// MARK: - Promo Program Enums
+
+/// Promo program tier governing how a code participates in the partner program
+public enum PromoTier: String, Content {
+    case t1Marketing = "t1_marketing"
+    case t2ClosedLoop = "t2_closed_loop"
+    case t3OpenFleet = "t3_open_fleet"
+}
+
+/// Who funds the discount granted by a promo code
+public enum PromoFundingSource: String, Content {
+    case goflora
+    case partner
+}
+
+/// Which drivers a promo-scoped booking may dispatch to
+public enum DispatchScope: String, Content {
+    case allDrivers = "all_drivers"
+    case partnerDrivers = "partner_drivers"
+}
+
 // MARK: - Promo Code DTOs
 
 /// Promo code DTO
@@ -21,9 +42,13 @@ public struct PromoCodeDTO: Content {
     public let maxTripAmount: Double?
     public let serviceTypes: [String]? // ["sedan", "suv", "van"]
     public let firstTripOnly: Bool
+    public let tier: PromoTier
+    public let fundingSource: PromoFundingSource
+    public let partnerId: UUID?
+    public let dispatchScope: DispatchScope
     public let createdAt: Date?
     public let updatedAt: Date?
-    
+
     public init(
         id: UUID? = nil,
         code: String,
@@ -41,6 +66,10 @@ public struct PromoCodeDTO: Content {
         maxTripAmount: Double? = nil,
         serviceTypes: [String]? = nil,
         firstTripOnly: Bool = false,
+        tier: PromoTier = .t1Marketing,
+        fundingSource: PromoFundingSource = .goflora,
+        partnerId: UUID? = nil,
+        dispatchScope: DispatchScope = .allDrivers,
         createdAt: Date? = nil,
         updatedAt: Date? = nil
     ) {
@@ -60,6 +89,10 @@ public struct PromoCodeDTO: Content {
         self.maxTripAmount = maxTripAmount
         self.serviceTypes = serviceTypes
         self.firstTripOnly = firstTripOnly
+        self.tier = tier
+        self.fundingSource = fundingSource
+        self.partnerId = partnerId
+        self.dispatchScope = dispatchScope
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -81,7 +114,11 @@ public struct CreatePromoCodeRequest: Content {
     public let maxTripAmount: Double?
     public let serviceTypes: [String]?
     public let firstTripOnly: Bool
-    
+    public let tier: PromoTier
+    public let fundingSource: PromoFundingSource
+    public let partnerId: UUID?
+    public let dispatchScope: DispatchScope
+
     public init(
         code: String,
         description: String? = nil,
@@ -96,7 +133,11 @@ public struct CreatePromoCodeRequest: Content {
         minTripAmount: Double? = nil,
         maxTripAmount: Double? = nil,
         serviceTypes: [String]? = nil,
-        firstTripOnly: Bool = false
+        firstTripOnly: Bool = false,
+        tier: PromoTier = .t1Marketing,
+        fundingSource: PromoFundingSource = .goflora,
+        partnerId: UUID? = nil,
+        dispatchScope: DispatchScope = .allDrivers
     ) {
         self.code = code
         self.description = description
@@ -112,6 +153,10 @@ public struct CreatePromoCodeRequest: Content {
         self.maxTripAmount = maxTripAmount
         self.serviceTypes = serviceTypes
         self.firstTripOnly = firstTripOnly
+        self.tier = tier
+        self.fundingSource = fundingSource
+        self.partnerId = partnerId
+        self.dispatchScope = dispatchScope
     }
 }
 
@@ -131,7 +176,11 @@ public struct UpdatePromoCodeRequest: Content {
     public let maxTripAmount: Double?
     public let serviceTypes: [String]?
     public let firstTripOnly: Bool?
-    
+    public let tier: PromoTier?
+    public let fundingSource: PromoFundingSource?
+    public let partnerId: UUID?
+    public let dispatchScope: DispatchScope?
+
     public init(
         code: String? = nil,
         description: String? = nil,
@@ -146,7 +195,11 @@ public struct UpdatePromoCodeRequest: Content {
         minTripAmount: Double? = nil,
         maxTripAmount: Double? = nil,
         serviceTypes: [String]? = nil,
-        firstTripOnly: Bool? = nil
+        firstTripOnly: Bool? = nil,
+        tier: PromoTier? = nil,
+        fundingSource: PromoFundingSource? = nil,
+        partnerId: UUID? = nil,
+        dispatchScope: DispatchScope? = nil
     ) {
         self.code = code
         self.description = description
@@ -162,6 +215,10 @@ public struct UpdatePromoCodeRequest: Content {
         self.maxTripAmount = maxTripAmount
         self.serviceTypes = serviceTypes
         self.firstTripOnly = firstTripOnly
+        self.tier = tier
+        self.fundingSource = fundingSource
+        self.partnerId = partnerId
+        self.dispatchScope = dispatchScope
     }
 }
 
@@ -239,11 +296,31 @@ public struct ValidatePromoCodeResponse: Content {
     public let promoCode: PromoCodeDTO?
     public let discountAmount: Double?
     public let errorMessage: String?
-    
-    public init(isValid: Bool, promoCode: PromoCodeDTO? = nil, discountAmount: Double? = nil, errorMessage: String? = nil) {
+    public let tier: PromoTier
+    public let fundingSource: PromoFundingSource
+    public let dispatchScope: DispatchScope
+    public let partnerId: UUID?
+    public let partnerName: String?
+
+    public init(
+        isValid: Bool,
+        promoCode: PromoCodeDTO? = nil,
+        discountAmount: Double? = nil,
+        errorMessage: String? = nil,
+        tier: PromoTier = .t1Marketing,
+        fundingSource: PromoFundingSource = .goflora,
+        dispatchScope: DispatchScope = .allDrivers,
+        partnerId: UUID? = nil,
+        partnerName: String? = nil
+    ) {
         self.isValid = isValid
         self.promoCode = promoCode
         self.discountAmount = discountAmount
         self.errorMessage = errorMessage
+        self.tier = tier
+        self.fundingSource = fundingSource
+        self.dispatchScope = dispatchScope
+        self.partnerId = partnerId
+        self.partnerName = partnerName
     }
 }

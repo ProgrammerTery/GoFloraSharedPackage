@@ -10,7 +10,7 @@ let package = Package(
         // Main product with all DTOs
         .library(
             name: "GoFloraSharedPackage",
-            targets: ["ClientDTO", "DriversDTO", "PaymentDTO", "TripDTO", "SharedModels", "LocationService", "AdminDTO", "RevenueDTO"]
+            targets: ["ClientDTO", "DriversDTO", "PaymentDTO", "TripDTO", "SharedModels", "LocationService", "AdminDTO", "RevenueDTO", "PartnerDTO"]
         ),
         // Individual products for granular imports
         .library(name: "ClientDTO", targets: ["ClientDTO"]),
@@ -20,7 +20,8 @@ let package = Package(
         .library(name: "SharedModels", targets: ["SharedModels"]),
         .library(name: "LocationService", targets: ["LocationService"]),
         .library(name: "AdminDTO", targets: ["AdminDTO"]),
-        .library(name: "RevenueDTO", targets: ["RevenueDTO"])
+        .library(name: "RevenueDTO", targets: ["RevenueDTO"]),
+        .library(name: "PartnerDTO", targets: ["PartnerDTO"])
     ],
     dependencies: [
         // Vapor for Content protocol
@@ -65,6 +66,12 @@ let package = Package(
         ),
         .target(
             name: "RevenueDTO",
+            dependencies: [
+                .product(name: "Vapor", package: "vapor")
+            ]
+        ),
+        .target(
+            name: "PartnerDTO",
             dependencies: [
                 .product(name: "Vapor", package: "vapor")
             ]

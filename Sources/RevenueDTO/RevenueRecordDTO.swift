@@ -17,8 +17,10 @@ public struct RevenueRecordDTO: Content {
     public let commissionAmount: Double
     public let driverEarnings: Double
     public let paymentMethod: String
+    public let payerType: String
+    public let fundedByPartnerId: UUID?
     public let recordedAt: Date?
-    
+
     public init(
         id: UUID? = nil,
         tripId: UUID,
@@ -32,6 +34,8 @@ public struct RevenueRecordDTO: Content {
         commissionAmount: Double,
         driverEarnings: Double,
         paymentMethod: String,
+        payerType: String = "rider",
+        fundedByPartnerId: UUID? = nil,
         recordedAt: Date? = nil
     ) {
         self.id = id
@@ -46,6 +50,8 @@ public struct RevenueRecordDTO: Content {
         self.commissionAmount = commissionAmount
         self.driverEarnings = driverEarnings
         self.paymentMethod = paymentMethod
+        self.payerType = payerType
+        self.fundedByPartnerId = fundedByPartnerId
         self.recordedAt = recordedAt
     }
 }
@@ -63,7 +69,9 @@ public struct CreateRevenueRecordRequest: Content {
     public let commissionAmount: Double
     public let driverEarnings: Double
     public let paymentMethod: String
-    
+    public let payerType: String
+    public let fundedByPartnerId: UUID?
+
     public init(
         tripId: UUID,
         driverId: UUID,
@@ -75,7 +83,9 @@ public struct CreateRevenueRecordRequest: Content {
         commissionConfigId: UUID? = nil,
         commissionAmount: Double,
         driverEarnings: Double,
-        paymentMethod: String
+        paymentMethod: String,
+        payerType: String = "rider",
+        fundedByPartnerId: UUID? = nil
     ) {
         self.tripId = tripId
         self.driverId = driverId
@@ -88,6 +98,8 @@ public struct CreateRevenueRecordRequest: Content {
         self.commissionAmount = commissionAmount
         self.driverEarnings = driverEarnings
         self.paymentMethod = paymentMethod
+        self.payerType = payerType
+        self.fundedByPartnerId = fundedByPartnerId
     }
 }
 

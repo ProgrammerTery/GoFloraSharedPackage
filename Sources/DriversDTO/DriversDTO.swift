@@ -39,8 +39,10 @@ public struct DriverDTOResponseModel: Content {
    public let isActive: Bool
    public let isSuspended: Bool
    public let activationDepositPaid: Bool
+   public let partnerId: UUID?
+   public let partnerName: String?
 
-    public init(name: String, email: String, token: String, driverID: UUID, isActive: Bool = true, isSuspended: Bool = false, activationDepositPaid: Bool = false) {
+    public init(name: String, email: String, token: String, driverID: UUID, isActive: Bool = true, isSuspended: Bool = false, activationDepositPaid: Bool = false, partnerId: UUID? = nil, partnerName: String? = nil) {
         self.name = name
         self.email = email
         self.token = token
@@ -48,6 +50,8 @@ public struct DriverDTOResponseModel: Content {
         self.isActive = isActive
         self.isSuspended = isSuspended
         self.activationDepositPaid = activationDepositPaid
+        self.partnerId = partnerId
+        self.partnerName = partnerName
     }
 
 }

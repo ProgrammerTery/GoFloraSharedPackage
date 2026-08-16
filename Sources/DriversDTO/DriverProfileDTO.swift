@@ -16,8 +16,10 @@ public struct DriverProfileDTO: Content {
     public let registrationDate: Date
     public let driverLicense: String
     public let vehicle_id: UUID?
+    public let partnerId: UUID?
+    public let partnerName: String?
 
-    public init(driverID: String, driverName: String, driverPhone: String, driverEmail: String, driverAddress: String, registrationDate: Date, driverLicense: String, vehicle_id: UUID? = nil ) {
+    public init(driverID: String, driverName: String, driverPhone: String, driverEmail: String, driverAddress: String, registrationDate: Date, driverLicense: String, vehicle_id: UUID? = nil, partnerId: UUID? = nil, partnerName: String? = nil ) {
         self.driverID = driverID
         self.driverName = driverName
         self.driverPhone = driverPhone
@@ -26,6 +28,8 @@ public struct DriverProfileDTO: Content {
         self.registrationDate = registrationDate
         self.driverLicense = driverLicense
         self.vehicle_id = vehicle_id
+        self.partnerId = partnerId
+        self.partnerName = partnerName
     }
 }
 
