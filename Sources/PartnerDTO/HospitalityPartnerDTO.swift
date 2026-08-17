@@ -11,6 +11,7 @@ public struct HospitalityPartnerDTO: Content {
     public let contactEmail: String?
     public let contactPhone: String?
     public let isActive: Bool
+    public let platformFeeCents: Int
     public let createdAt: Date?
     public let updatedAt: Date?
 
@@ -21,6 +22,7 @@ public struct HospitalityPartnerDTO: Content {
         contactEmail: String? = nil,
         contactPhone: String? = nil,
         isActive: Bool = true,
+        platformFeeCents: Int = 350,
         createdAt: Date? = nil,
         updatedAt: Date? = nil
     ) {
@@ -30,6 +32,7 @@ public struct HospitalityPartnerDTO: Content {
         self.contactEmail = contactEmail
         self.contactPhone = contactPhone
         self.isActive = isActive
+        self.platformFeeCents = platformFeeCents
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -42,19 +45,22 @@ public struct CreateHospitalityPartnerRequest: Content {
     public let contactEmail: String?
     public let contactPhone: String?
     public let isActive: Bool
+    public let platformFeeCents: Int?
 
     public init(
         code: String,
         name: String,
         contactEmail: String? = nil,
         contactPhone: String? = nil,
-        isActive: Bool = true
+        isActive: Bool = true,
+        platformFeeCents: Int? = nil
     ) {
         self.code = code
         self.name = name
         self.contactEmail = contactEmail
         self.contactPhone = contactPhone
         self.isActive = isActive
+        self.platformFeeCents = platformFeeCents
     }
 }
 
@@ -65,19 +71,22 @@ public struct UpdateHospitalityPartnerRequest: Content {
     public let contactEmail: String?
     public let contactPhone: String?
     public let isActive: Bool?
+    public let platformFeeCents: Int?
 
     public init(
         code: String? = nil,
         name: String? = nil,
         contactEmail: String? = nil,
         contactPhone: String? = nil,
-        isActive: Bool? = nil
+        isActive: Bool? = nil,
+        platformFeeCents: Int? = nil
     ) {
         self.code = code
         self.name = name
         self.contactEmail = contactEmail
         self.contactPhone = contactPhone
         self.isActive = isActive
+        self.platformFeeCents = platformFeeCents
     }
 }
 

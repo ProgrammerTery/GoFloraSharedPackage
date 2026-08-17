@@ -19,6 +19,7 @@ public struct PartnerBillingRecordDTO: Content {
     public let partnerId: UUID
     public let tripId: UUID
     public let amountCents: Int
+    public let platformFeeCents: Int
     public let currency: String
     public let status: PartnerInvoiceStatus
     public let accruedAt: Date?
@@ -28,6 +29,7 @@ public struct PartnerBillingRecordDTO: Content {
         partnerId: UUID,
         tripId: UUID,
         amountCents: Int,
+        platformFeeCents: Int = 0,
         currency: String = "usd",
         status: PartnerInvoiceStatus = .draft,
         accruedAt: Date? = nil
@@ -36,6 +38,7 @@ public struct PartnerBillingRecordDTO: Content {
         self.partnerId = partnerId
         self.tripId = tripId
         self.amountCents = amountCents
+        self.platformFeeCents = platformFeeCents
         self.currency = currency
         self.status = status
         self.accruedAt = accruedAt
@@ -53,6 +56,9 @@ public struct PartnerInvoiceDTO: Content {
     public let status: PartnerInvoiceStatus
     public let lineItemCount: Int
     public let issuedAt: Date?
+    public let checkoutUrl: String?
+    public let checkoutSessionId: String?
+    public let checkoutExpiresAt: Date?
 
     public init(
         id: UUID? = nil,
@@ -63,7 +69,10 @@ public struct PartnerInvoiceDTO: Content {
         currency: String = "usd",
         status: PartnerInvoiceStatus = .draft,
         lineItemCount: Int = 0,
-        issuedAt: Date? = nil
+        issuedAt: Date? = nil,
+        checkoutUrl: String? = nil,
+        checkoutSessionId: String? = nil,
+        checkoutExpiresAt: Date? = nil
     ) {
         self.id = id
         self.partnerId = partnerId
@@ -74,6 +83,9 @@ public struct PartnerInvoiceDTO: Content {
         self.status = status
         self.lineItemCount = lineItemCount
         self.issuedAt = issuedAt
+        self.checkoutUrl = checkoutUrl
+        self.checkoutSessionId = checkoutSessionId
+        self.checkoutExpiresAt = checkoutExpiresAt
     }
 }
 
