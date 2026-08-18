@@ -232,23 +232,30 @@ public struct AssignedTripsPageContext: Content {
 }
 
 public struct AssignedTripContext: Content {
-    public  let id: String
+    public let id: String
     public let pickup: String
-    public  let destination: String
-    public  let status: String
+    public let destination: String
+    public let status: String
     public let scheduledTime: String
     public let clientName: String
-    public  let clientPhone: String?
-    public  let canStart: Bool
-    public  let canComplete: Bool
+    public let clientPhone: String?
+    public let canStart: Bool
+    public let canComplete: Bool
     // Airport transfer fields
     public let isAirportTransfer: Bool?
     public let flightNumber: String?
     public let airlineName: String?
     public let terminalInfo: String?
     public let fixedPrice: Int?
+    // Display fields
+    public let earnings: String?
+    public let distance: String?
+    public let numberOfPassengers: Int?
+    public let vehicleType: String?
+    public let cancellationReason: String?
+    public let createdAt: String?
 
-    public init(id: String, pickup: String, destination: String, status: String, scheduledTime: String, clientName: String, clientPhone: String?, canStart: Bool, canComplete: Bool, isAirportTransfer: Bool? = nil, flightNumber: String? = nil, airlineName: String? = nil, terminalInfo: String? = nil, fixedPrice: Int? = nil) {
+    public init(id: String, pickup: String, destination: String, status: String, scheduledTime: String, clientName: String, clientPhone: String?, canStart: Bool, canComplete: Bool, isAirportTransfer: Bool? = nil, flightNumber: String? = nil, airlineName: String? = nil, terminalInfo: String? = nil, fixedPrice: Int? = nil, earnings: String? = nil, distance: String? = nil, numberOfPassengers: Int? = nil, vehicleType: String? = nil, cancellationReason: String? = nil, createdAt: String? = nil) {
         self.id = id
         self.pickup = pickup
         self.destination = destination
@@ -263,5 +270,11 @@ public struct AssignedTripContext: Content {
         self.airlineName = airlineName
         self.terminalInfo = terminalInfo
         self.fixedPrice = fixedPrice
+        self.earnings = earnings
+        self.distance = distance
+        self.numberOfPassengers = numberOfPassengers
+        self.vehicleType = vehicleType
+        self.cancellationReason = cancellationReason
+        self.createdAt = createdAt
     }
 }
