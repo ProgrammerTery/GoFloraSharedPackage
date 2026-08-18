@@ -48,8 +48,10 @@ public struct TripRequestDTO: Content {
     // Payment method preference (client declares at trip creation)
     public let paymentMethodPreference: String?  // "any" | "cash" | "online"
     public let clientAmount: Double?
+    public let vehicleType: String?
+    public let cancellationReason: String?
 
-    public init(id: UUID?, clientName: String, pickupLocation: String, pickupLatitude: Double?, pickupLongitude: Double?, dropoffLocation: String, dropoffLatitude: Double?, dropoffLongitude: Double?, pickupTime: Date, numberOfPassengers: Int, specialInstructions: String?, estimatedDistance: Double?, estimatedDuration: Int?, status: String?, driver_id: UUID?, client_id: UUID?, isAirportTransfer: Bool? = nil, flightNumber: String? = nil, airlineName: String? = nil, terminalInfo: String? = nil, fixedPriceCents: Int? = nil, isPrepaid: Bool? = nil, assignmentMode: String? = nil, paymentMethodPreference: String? = nil, clientAmount: Double? = nil) {
+    public init(id: UUID?, clientName: String, pickupLocation: String, pickupLatitude: Double?, pickupLongitude: Double?, dropoffLocation: String, dropoffLatitude: Double?, dropoffLongitude: Double?, pickupTime: Date, numberOfPassengers: Int, specialInstructions: String?, estimatedDistance: Double?, estimatedDuration: Int?, status: String?, driver_id: UUID?, client_id: UUID?, isAirportTransfer: Bool? = nil, flightNumber: String? = nil, airlineName: String? = nil, terminalInfo: String? = nil, fixedPriceCents: Int? = nil, isPrepaid: Bool? = nil, assignmentMode: String? = nil, paymentMethodPreference: String? = nil, clientAmount: Double? = nil, vehicleType: String? = nil, cancellationReason: String? = nil) {
         self.id = id
         self.clientName = clientName
         self.pickupLocation = pickupLocation
@@ -75,6 +77,8 @@ public struct TripRequestDTO: Content {
         self.assignmentMode = assignmentMode
         self.paymentMethodPreference = paymentMethodPreference
         self.clientAmount = clientAmount
+        self.vehicleType = vehicleType
+        self.cancellationReason = cancellationReason
     }
 }
 
