@@ -38,12 +38,14 @@ public struct PartnerStaffDTO: Content {
     }
 }
 
-/// Create partner staff request
+/// Create partner staff request.
+/// `password` is optional: when omitted/blank the backend generates a temporary
+/// password, emails it to the staff member, and forces a change on first login.
 public struct CreatePartnerStaffRequest: Content {
     public let partnerId: UUID
     public let name: String
     public let email: String
-    public let password: String
+    public let password: String?
     public let role: PartnerStaffRole
     public let isActive: Bool
 
@@ -51,7 +53,7 @@ public struct CreatePartnerStaffRequest: Content {
         partnerId: UUID,
         name: String,
         email: String,
-        password: String,
+        password: String? = nil,
         role: PartnerStaffRole,
         isActive: Bool = true
     ) {

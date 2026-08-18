@@ -23,6 +23,9 @@ public struct PartnerStaffTokenResponse: Content {
     public let name: String
     public let email: String
     public let role: PartnerStaffRole
+    /// When true the portal should redirect to a change-password screen before
+    /// allowing any other action (set after a temp-password sign-in).
+    public let mustChangePassword: Bool
 
     public init(
         token: String,
@@ -31,7 +34,8 @@ public struct PartnerStaffTokenResponse: Content {
         partnerName: String,
         name: String,
         email: String,
-        role: PartnerStaffRole
+        role: PartnerStaffRole,
+        mustChangePassword: Bool = false
     ) {
         self.token = token
         self.staffId = staffId
@@ -40,5 +44,17 @@ public struct PartnerStaffTokenResponse: Content {
         self.name = name
         self.email = email
         self.role = role
+        self.mustChangePassword = mustChangePassword
+    }
+}
+
+/// Partner staff change-password request (authenticated).
+public struct PartnerChangePasswordRequest: Content {
+    public let currentPassword: String
+    public let newPassword: String
+
+    public init(currentPassword: String, newPassword: String) {
+        self.currentPassword = currentPassword
+        self.newPassword = newPassword
     }
 }
