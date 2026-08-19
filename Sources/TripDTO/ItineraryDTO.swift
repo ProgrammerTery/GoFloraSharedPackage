@@ -15,17 +15,23 @@ import Foundation
 public struct ItineraryDTO: Content {
     public let id: UUID?
     public let clientId: UUID
+    /// The guest this itinerary belongs to. Partners book on behalf of named
+    /// guests, so a portal grouping rides by client needs something readable —
+    /// a clientId UUID identifies nobody.
+    public let clientName: String?
     public let partnerId: UUID?
     public let items: [ItineraryItemDTO]
 
     public init(
         id: UUID? = nil,
         clientId: UUID,
+        clientName: String? = nil,
         partnerId: UUID? = nil,
         items: [ItineraryItemDTO]
     ) {
         self.id = id
         self.clientId = clientId
+        self.clientName = clientName
         self.partnerId = partnerId
         self.items = items
     }
