@@ -461,6 +461,32 @@ Authorization: Basic <credentials>
 3. **ZimSwitch** - Interbank payment gateway
 4. **Visa/Mastercard** - Card payments (via checkout sessions)
 
+### Payment method / currency matrix
+
+`payment_method_types` is constrained by the currency of the charge. Sending a
+method that does not support the currency is rejected by the API.
+
+| Method | `payment_method_types` value | USD | ZWG |
+|---|---|:---:|:---:|
+| EcoCash | `ecocash` | ✅ | ✅ |
+| OneMoney | `onemoney` | ✅ | ✅ |
+| Visa/Mastercard | `card` | ✅ | ❌ |
+| ZimSwitch | `zimswitch` | ❌ | ✅ |
+
+**`card` is USD-only.** ZWG card payments go through `zimswitch`, which is a
+separate rail — not a fallback the API applies for you. A ZWG checkout session
+requesting `card` will fail.
+
+Because of this, **card must not be offered as a payment option on ZWG
+trips**. The choice is made upstream, where the payment options are built for
+the customer; `PaymentController` does not down-convert a ZWG card request to
+`zimswitch`, since silently changing the rail a customer picked would change
+which account is debited.
+
+Omitting `payment_method_types` entirely lets Payonify offer every method
+active for the selected currency, which sidesteps the mismatch — worth
+considering if the hosted page should present the full set.
+
 ### Test Mobile Numbers
 
 For sandbox testing, use numbers with `772` prefix:
