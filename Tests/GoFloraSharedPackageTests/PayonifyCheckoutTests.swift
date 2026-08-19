@@ -140,6 +140,41 @@ final class PayonifyCheckoutTests: XCTestCase {
         XCTAssertEqual(status.paymentReference, "ch_dwjw6av5lkaiyox4pkpl5245")
     }
 
+    func testPaidStatusIsSucceededNotPaid() {
+        // "paid" is not a member of the enum. Any gate written against it never
+        // fires, which is how settlement silently broke.
+        XCTAssertNil(PayonifyCheckoutPaymentStatus(rawValue: "paid"))
+        XCTAssertTrue(PayonifyCheckoutPaymentStatus.succeeded.isPaid)
+
+        for status: PayonifyCheckoutPaymentStatus in [.requiresPaymentMethod, .pending, .failed, .cancelled] {
+            XCTAssertFalse(status.isPaid, "\(status.rawValue) must not settle a booking")
+        }
+    }
+
+    func testOnlyFailedAndCancelledAreTerminal() {
+        XCTAssertTrue(PayonifyCheckoutPaymentStatus.failed.isTerminalFailure)
+        XCTAssertTrue(PayonifyCheckoutPaymentStatus.cancelled.isTerminalFailure)
+        // Releasing a booking on these would bounce a customer mid-payment.
+        XCTAssertFalse(PayonifyCheckoutPaymentStatus.pending.isTerminalFailure)
+        XCTAssertFalse(PayonifyCheckoutPaymentStatus.requiresPaymentMethod.isTerminalFailure)
+        XCTAssertFalse(PayonifyCheckoutPaymentStatus.succeeded.isTerminalFailure)
+    }
+
+    func testSessionIsPaidOnlyWhenSucceeded() throws {
+        func session(_ paymentStatus: String) throws -> PayonifyCheckoutStatusResponse {
+            let json = """
+            {"id":"cs_1","status":"complete","payment_status":"\(paymentStatus)",
+             "amount_total":1000,"currency":"usd"}
+            """.data(using: .utf8)!
+            return try JSONDecoder().decode(PayonifyCheckoutStatusResponse.self, from: json)
+        }
+
+        XCTAssertTrue(try session("succeeded").isPaid)
+        XCTAssertFalse(try session("pending").isPaid)
+        XCTAssertFalse(try session("failed").isPaid)
+        XCTAssertFalse(try session("paid").isPaid, "the API never sends 'paid'")
+    }
+
     func testResponseMissingBothUrlKeysThrows() {
         let body = """
         {"id":"cs_789","status":"open","payment_status":"unpaid"}

@@ -214,6 +214,27 @@ public struct PayonifyRecipient: Content {
 
 // MARK: - Checkout Sessions API (Airport Transfers - Upfront Payment)
 
+/// Payment state of a Checkout Session.
+///
+/// Note there is no "paid" case: a completed payment reports `succeeded`.
+/// Comparing against "paid" silently never matches, which both misses
+/// settlement and — on the webhook path — can settle a paid session as failed.
+public enum PayonifyCheckoutPaymentStatus: String, Codable, Sendable {
+    case requiresPaymentMethod = "requires_payment_method"
+    case pending
+    case succeeded
+    case failed
+    case cancelled
+
+    /// The payment completed. The only state that may settle a booking.
+    public var isPaid: Bool { self == .succeeded }
+
+    /// The attempt is over and did not succeed, so the booking can be released
+    /// for another attempt. `pending` and `requiresPaymentMethod` are *not*
+    /// terminal — treating them as failure resets a payment still in flight.
+    public var isTerminalFailure: Bool { self == .failed || self == .cancelled }
+}
+
 /// A single purchasable line on the hosted checkout page.
 ///
 /// The checkout API has no top-level `amount`: the charge total is the sum of
@@ -363,6 +384,13 @@ public struct PayonifyCheckoutResponse: Content {
         self.charge_reference = charge_reference
     }
 
+    public var paymentStatusValue: PayonifyCheckoutPaymentStatus? {
+        PayonifyCheckoutPaymentStatus(rawValue: payment_status)
+    }
+
+    /// True only for a completed payment. See PayonifyCheckoutPaymentStatus.
+    public var isPaid: Bool { paymentStatusValue?.isPaid ?? false }
+
     private enum CodingKeys: String, CodingKey {
         case id, object, url, checkout_url, status, payment_status
         case amount, amount_total, currency, customer_email, metadata, created, expires_at
@@ -433,6 +461,14 @@ public struct PayonifyCheckoutStatusResponse: Content {
     public var paymentReference: String? {
         charge_reference ?? payment_intent_id
     }
+
+    public var paymentStatusValue: PayonifyCheckoutPaymentStatus? {
+        PayonifyCheckoutPaymentStatus(rawValue: payment_status)
+    }
+
+    /// True only for a completed payment. Gate settlement on this, never on a
+    /// string comparison — the API reports "succeeded", not "paid".
+    public var isPaid: Bool { paymentStatusValue?.isPaid ?? false }
 
     public init(
         id: String,
