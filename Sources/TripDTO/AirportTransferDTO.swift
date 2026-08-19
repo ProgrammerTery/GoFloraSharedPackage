@@ -155,9 +155,12 @@ public struct TransferCheckoutResponse: Content {
 
 /// Verify checkout payment status
 public struct VerifyTransferCheckoutRequest: Content {
-    public let checkoutSessionId: String
+    /// Optional: Payonify strips the query string from the return URL, so the
+    /// caller usually has no session id to send. The server resolves it from
+    /// the trip instead, which cannot be altered by editing the return URL.
+    public let checkoutSessionId: String?
 
-    public init(checkoutSessionId: String) {
+    public init(checkoutSessionId: String? = nil) {
         self.checkoutSessionId = checkoutSessionId
     }
 }
