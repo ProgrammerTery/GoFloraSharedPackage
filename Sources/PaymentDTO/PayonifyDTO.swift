@@ -329,12 +329,13 @@ public struct PayonifyCheckoutResponse: Content {
     public let object: String                           // "checkout_session"
     public let checkout_url: String                     // Redirect customer here to pay
     public let status: String                           // "open", "complete", "expired"
-    public let payment_status: String                   // "paid", "unpaid"
+    public let payment_status: String                   // e.g. "requires_payment_method", "paid"
     public let amount: PayonifyAmount?
     public let customer_email: String?
     public let metadata: [String: String]?
     public let created: Int?                            // Unix timestamp
     public let expires_at: Int?                         // Unix timestamp
+    public let charge_reference: String?                // Underlying charge ("ch_…")
 
     public init(
         id: String,
@@ -346,7 +347,8 @@ public struct PayonifyCheckoutResponse: Content {
         customer_email: String? = nil,
         metadata: [String: String]? = nil,
         created: Int? = nil,
-        expires_at: Int? = nil
+        expires_at: Int? = nil,
+        charge_reference: String? = nil
     ) {
         self.id = id
         self.object = object
@@ -358,11 +360,13 @@ public struct PayonifyCheckoutResponse: Content {
         self.metadata = metadata
         self.created = created
         self.expires_at = expires_at
+        self.charge_reference = charge_reference
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, object, url, checkout_url, status, payment_status
         case amount, amount_total, currency, customer_email, metadata, created, expires_at
+        case charge_reference
     }
 
     public init(from decoder: Decoder) throws {
@@ -394,6 +398,7 @@ public struct PayonifyCheckoutResponse: Content {
         self.metadata = try? c.decode([String: String].self, forKey: .metadata)
         self.created = try? c.decode(Int.self, forKey: .created)
         self.expires_at = try? c.decode(Int.self, forKey: .expires_at)
+        self.charge_reference = try? c.decode(String.self, forKey: .charge_reference)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -408,6 +413,7 @@ public struct PayonifyCheckoutResponse: Content {
         try c.encodeIfPresent(metadata, forKey: .metadata)
         try c.encodeIfPresent(created, forKey: .created)
         try c.encodeIfPresent(expires_at, forKey: .expires_at)
+        try c.encodeIfPresent(charge_reference, forKey: .charge_reference)
     }
 }
 
@@ -415,16 +421,25 @@ public struct PayonifyCheckoutResponse: Content {
 public struct PayonifyCheckoutStatusResponse: Content {
     public let id: String
     public let status: String                           // "open", "complete", "expired"
-    public let payment_status: String                   // "paid", "unpaid"
-    public let payment_intent_id: String?               // Underlying charge ID
+    public let payment_status: String                   // e.g. "requires_payment_method", "paid"
+    public let payment_intent_id: String?               // Never sent by the API; see charge_reference
+    public let charge_reference: String?                // Underlying charge ("ch_…")
     public let amount_total: Int                        // Cents
     public let currency: String
+
+    /// The underlying charge to reconcile against. Live responses carry
+    /// `charge_reference`; `payment_intent_id` was an earlier assumption that
+    /// the API does not actually send, kept only so old callers still compile.
+    public var paymentReference: String? {
+        charge_reference ?? payment_intent_id
+    }
 
     public init(
         id: String,
         status: String,
         payment_status: String,
         payment_intent_id: String? = nil,
+        charge_reference: String? = nil,
         amount_total: Int,
         currency: String
     ) {
@@ -432,6 +447,7 @@ public struct PayonifyCheckoutStatusResponse: Content {
         self.status = status
         self.payment_status = payment_status
         self.payment_intent_id = payment_intent_id
+        self.charge_reference = charge_reference
         self.amount_total = amount_total
         self.currency = currency
     }

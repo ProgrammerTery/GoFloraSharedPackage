@@ -78,6 +78,68 @@ final class PayonifyCheckoutTests: XCTestCase {
         XCTAssertNil(session.amount)
     }
 
+    /// Verbatim response from POST /v1/checkout/sessions, kept as-is so the
+    /// fields we depend on are pinned against the real payload rather than a
+    /// reading of the docs.
+    private static let liveCreateResponse = """
+    {
+      "id": "cs_hhf62x4oc5lom3sfzs4glwol",
+      "object": "checkout_session",
+      "status": "open",
+      "mode": "payment",
+      "metadata": { "order_id": "15", "product": "Testing" },
+      "currency": "usd",
+      "url": "https://checkout.payonify.com/pay/Y3NfaGhmNjJ4NG9jNWxvbTNzZnpzNGdsd29s",
+      "livemode": false,
+      "payment_method_types": ["ecocash", "onemoney", "card", "zimswitch"],
+      "client_secret": "ch_dwjw6av5lkaiyox4pkpl5245_secret_lqkn6ksshvis767ocdwxwxd52rvtj3bo",
+      "amount_total": 34973,
+      "client_reference_id": "6h07wifv76wy611jmpv7",
+      "expires_at": 1746609752,
+      "charge_reference": "ch_dwjw6av5lkaiyox4pkpl5245",
+      "created": 1746523352,
+      "amount_subtotal": 34973,
+      "cancel_url": "https://maria.info",
+      "customer_email": "Malvina_Botsford14@gmail.com",
+      "payment_status": "requires_payment_method",
+      "failure_code": null,
+      "failure_reason": null,
+      "success_url": "http://verda.biz",
+      "submit_type": "book",
+      "line_items": [
+        { "id": null, "name": "Pants", "description": "Practical Granite Car",
+          "quantity": 41, "unit_amount": 853, "images": ["http://placeimg.com/640/480"] }
+      ]
+    }
+    """
+
+    func testDecodesLiveCreateResponse() throws {
+        let data = try XCTUnwrap(Self.liveCreateResponse.data(using: .utf8))
+        let session = try JSONDecoder().decode(PayonifyCheckoutResponse.self, from: data)
+
+        XCTAssertEqual(session.id, "cs_hhf62x4oc5lom3sfzs4glwol")
+        // The redirect link arrives as `url`, not `checkout_url`.
+        XCTAssertTrue(session.checkout_url.hasPrefix("https://checkout.payonify.com/pay/"))
+        XCTAssertEqual(session.status, "open")
+        // A fresh session is not "unpaid" — settlement must not treat this as terminal.
+        XCTAssertEqual(session.payment_status, "requires_payment_method")
+        XCTAssertEqual(session.amount?.value, 34973)
+        XCTAssertEqual(session.amount?.currency, "usd")
+        XCTAssertEqual(session.charge_reference, "ch_dwjw6av5lkaiyox4pkpl5245")
+        XCTAssertEqual(session.expires_at, 1746609752)
+        XCTAssertEqual(session.metadata?["order_id"], "15")
+    }
+
+    func testStatusResponseReadsChargeReference() throws {
+        let data = try XCTUnwrap(Self.liveCreateResponse.data(using: .utf8))
+        let status = try JSONDecoder().decode(PayonifyCheckoutStatusResponse.self, from: data)
+
+        XCTAssertEqual(status.amount_total, 34973)
+        XCTAssertEqual(status.currency, "usd")
+        XCTAssertNil(status.payment_intent_id, "the API does not send payment_intent_id")
+        XCTAssertEqual(status.paymentReference, "ch_dwjw6av5lkaiyox4pkpl5245")
+    }
+
     func testResponseMissingBothUrlKeysThrows() {
         let body = """
         {"id":"cs_789","status":"open","payment_status":"unpaid"}
