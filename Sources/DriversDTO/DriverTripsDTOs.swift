@@ -118,7 +118,13 @@ public struct DetailedTripContext: Content {
     // Payment method preference — "any" | "cash" | "online"
     public let paymentMethodPreference: String?
 
+    /// Whether the client actually named a price. `#if(trip.clientAmount)` is
+    /// true for 0.0 in Leaf, which rendered an "accept" panel offering $0.0 on
+    /// trips where the client had made no offer at all.
+    public let hasClientOffer: Bool
+
     public init(id: String, pickup: String, destination: String, distance: String?, suggestedPrice: Double?, clientAmount: Double? = nil, status: String, clientName: String?, scheduledTime: String?, numberOfPassengers: Int, specialInstructions: String?, isAirportTransfer: Bool? = nil, flightNumber: String? = nil, airlineName: String? = nil, terminalInfo: String? = nil, fixedPrice: Int? = nil, paymentMethodPreference: String? = nil) {
+        self.hasClientOffer = (clientAmount ?? 0) > 0
         self.id = id
         self.pickup = pickup
         self.destination = destination
