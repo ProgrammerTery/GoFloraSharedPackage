@@ -214,49 +214,123 @@ public struct PayonifyRecipient: Content {
 
 // MARK: - Checkout Sessions API (Airport Transfers - Upfront Payment)
 
-/// Create a Payonify checkout session for upfront Visa card payment
-public struct PayonifyCreateCheckoutRequest: Content {
-    public let amount: Int                              // Required, amount in cents
-    public let currency: String                         // Required: "usd"
-    public let source: String                           // Required: "web"
-    public let description: String?                     // e.g., "Airport Transfer - VFA Airport"
-    public let payment_method_types: [String]           // ["card"] — Visa only for transfers
-    public let customer_email: String?                  // Pre-fill customer email
-    public let metadata: [String: String]?              // trip_id, client_id
-    public let success_url: String                      // Redirect after successful payment
-    public let cancel_url: String                       // Redirect if customer cancels
+/// A single purchasable line on the hosted checkout page.
+///
+/// The checkout API has no top-level `amount`: the charge total is the sum of
+/// `unit_amount * quantity` across the line items, and the name/description are
+/// what the customer actually sees on the Payonify-hosted page.
+public struct PayonifyLineItem: Content {
+    public let unit_amount: Int                         // Required, cents
+    public let name: String                             // Required, shown to the customer
+    public let description: String?
+    public let quantity: Int
+    public let images: [String]?
 
+    public init(
+        unit_amount: Int,
+        name: String,
+        description: String? = nil,
+        quantity: Int = 1,
+        images: [String]? = nil
+    ) {
+        self.unit_amount = unit_amount
+        self.name = name
+        self.description = description
+        self.quantity = quantity
+        self.images = images
+    }
+}
+
+/// Create a Payonify checkout session for upfront card payment.
+///
+/// `mode` and `line_items` are both required by POST /v1/checkout/sessions.
+/// Omitting `mode` returns 422 parameter_invalid; there is no top-level
+/// `amount` or `description` parameter, so the amount must travel as a line item.
+public struct PayonifyCreateCheckoutRequest: Content {
+    public let mode: String                             // Required, currently only "payment"
+    public let line_items: [PayonifyLineItem]           // Required, at least one
+    public let currency: String                         // Required: "usd" | "zwg"
+    public let success_url: String                      // Required
+    public let cancel_url: String                       // Required
+    public let source: String?                          // "pos" | "web" | "mobile" | "ussd"
+    public let payment_method_types: [String]?          // omit → all active methods for the currency
+    public let customer_email: String?                  // Pre-fill customer email
+    public let client_reference_id: String?             // Our own id, for reconciliation
+    public let metadata: [String: String]?              // max 5 keys
+    public let submit_type: String?                     // "pay" | "donate" | "book"
+
+    public init(
+        mode: String = "payment",
+        line_items: [PayonifyLineItem],
+        currency: String,
+        success_url: String,
+        cancel_url: String,
+        source: String? = "web",
+        payment_method_types: [String]? = ["card"],
+        customer_email: String? = nil,
+        client_reference_id: String? = nil,
+        metadata: [String: String]? = nil,
+        submit_type: String? = nil
+    ) {
+        self.mode = mode
+        self.line_items = line_items
+        self.currency = currency
+        self.success_url = success_url
+        self.cancel_url = cancel_url
+        self.source = source
+        self.payment_method_types = payment_method_types
+        self.customer_email = customer_email
+        self.client_reference_id = client_reference_id
+        self.metadata = metadata
+        self.submit_type = submit_type
+    }
+
+    /// Convenience for the common single-item case, where a caller has one
+    /// amount and one label rather than a basket.
     public init(
         amount: Int,
         currency: String,
-        source: String = "web",
+        name: String,
         description: String? = nil,
-        payment_method_types: [String] = ["card"],
-        customer_email: String? = nil,
-        metadata: [String: String]? = nil,
         success_url: String,
-        cancel_url: String
+        cancel_url: String,
+        source: String? = "web",
+        payment_method_types: [String]? = ["card"],
+        customer_email: String? = nil,
+        client_reference_id: String? = nil,
+        metadata: [String: String]? = nil,
+        submit_type: String? = nil
     ) {
-        self.amount = amount
-        self.currency = currency
-        self.source = source
-        self.description = description
-        self.payment_method_types = payment_method_types
-        self.customer_email = customer_email
-        self.metadata = metadata
-        self.success_url = success_url
-        self.cancel_url = cancel_url
+        self.init(
+            line_items: [
+                PayonifyLineItem(unit_amount: amount, name: name, description: description)
+            ],
+            currency: currency,
+            success_url: success_url,
+            cancel_url: cancel_url,
+            source: source,
+            payment_method_types: payment_method_types,
+            customer_email: customer_email,
+            client_reference_id: client_reference_id,
+            metadata: metadata,
+            submit_type: submit_type
+        )
     }
 }
 
 /// Payonify checkout session response
+///
+/// Decoding is deliberately lenient. The session has already been created and
+/// charged against by the time we parse this, so throwing on an unexpected
+/// shape would strand a customer who has a perfectly good payment link. Only
+/// `id` and the redirect URL are treated as essential.
 public struct PayonifyCheckoutResponse: Content {
     public let id: String                               // Checkout session ID (prefix: "cs_")
     public let object: String                           // "checkout_session"
     public let checkout_url: String                     // Redirect customer here to pay
     public let status: String                           // "open", "complete", "expired"
     public let payment_status: String                   // "paid", "unpaid"
-    public let amount: PayonifyAmount
+    public let amount: PayonifyAmount?
     public let customer_email: String?
     public let metadata: [String: String]?
     public let created: Int?                            // Unix timestamp
@@ -268,7 +342,7 @@ public struct PayonifyCheckoutResponse: Content {
         checkout_url: String,
         status: String,
         payment_status: String,
-        amount: PayonifyAmount,
+        amount: PayonifyAmount? = nil,
         customer_email: String? = nil,
         metadata: [String: String]? = nil,
         created: Int? = nil,
@@ -284,6 +358,56 @@ public struct PayonifyCheckoutResponse: Content {
         self.metadata = metadata
         self.created = created
         self.expires_at = expires_at
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, object, url, checkout_url, status, payment_status
+        case amount, amount_total, currency, customer_email, metadata, created, expires_at
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.object = (try? c.decode(String.self, forKey: .object)) ?? "checkout_session"
+
+        // The docs describe the hosted-page link as `url`; older integrations
+        // here assumed `checkout_url`. Accept whichever the API actually sends.
+        if let url = try? c.decode(String.self, forKey: .url) {
+            self.checkout_url = url
+        } else {
+            self.checkout_url = try c.decode(String.self, forKey: .checkout_url)
+        }
+
+        self.status = (try? c.decode(String.self, forKey: .status)) ?? "open"
+        self.payment_status = (try? c.decode(String.self, forKey: .payment_status)) ?? "unpaid"
+
+        if let amount = try? c.decode(PayonifyAmount.self, forKey: .amount) {
+            self.amount = amount
+        } else if let total = try? c.decode(Int.self, forKey: .amount_total) {
+            let currency = (try? c.decode(String.self, forKey: .currency)) ?? "usd"
+            self.amount = PayonifyAmount(value: total, currency: currency)
+        } else {
+            self.amount = nil
+        }
+
+        self.customer_email = try? c.decode(String.self, forKey: .customer_email)
+        self.metadata = try? c.decode([String: String].self, forKey: .metadata)
+        self.created = try? c.decode(Int.self, forKey: .created)
+        self.expires_at = try? c.decode(Int.self, forKey: .expires_at)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(object, forKey: .object)
+        try c.encode(checkout_url, forKey: .checkout_url)
+        try c.encode(status, forKey: .status)
+        try c.encode(payment_status, forKey: .payment_status)
+        try c.encodeIfPresent(amount, forKey: .amount)
+        try c.encodeIfPresent(customer_email, forKey: .customer_email)
+        try c.encodeIfPresent(metadata, forKey: .metadata)
+        try c.encodeIfPresent(created, forKey: .created)
+        try c.encodeIfPresent(expires_at, forKey: .expires_at)
     }
 }
 
@@ -629,6 +753,24 @@ public struct PayonifyErrorResponse: Content {
         self.message = message
         self.param = param
         self.doc_url = doc_url
+    }
+
+    /// "can't be blank (mode)" — safe to show to an operator, and specific
+    /// enough to diagnose a rejected request without reading the raw body.
+    public var readableDescription: String {
+        if let param = param, !param.isEmpty {
+            return "\(message) (\(param))"
+        }
+        return message
+    }
+}
+
+/// Payonify wraps failures as `{"error": { ... }}`.
+public struct PayonifyErrorEnvelope: Content {
+    public let error: PayonifyErrorResponse
+
+    public init(error: PayonifyErrorResponse) {
+        self.error = error
     }
 }
 

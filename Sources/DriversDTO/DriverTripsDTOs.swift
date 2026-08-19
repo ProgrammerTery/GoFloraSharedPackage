@@ -83,6 +83,7 @@ public struct TripDetailsPageContext: Content {
     public let canBid: Bool
     public let existingBid: BidContext?
     public let fees: [DriverCustomServiceFeesDTO]
+    public let hasFees: Bool
 
     public init(title: String, pageType: String, trip: DetailedTripContext, driver: DriverProfileDTO, canBid: Bool, existingBid: BidContext?, fees: [DriverCustomServiceFeesDTO] = []) {
         self.title = title
@@ -92,6 +93,7 @@ public struct TripDetailsPageContext: Content {
         self.canBid = canBid
         self.existingBid = existingBid
         self.fees = fees
+        self.hasFees = !fees.isEmpty
     }
 }
 
