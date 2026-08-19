@@ -59,8 +59,17 @@ public struct TripSummaryContext: Content {
     public let amount: Double?
     public let paymentMethodPreference: String?  // "any" | "cash" | "online"
 
+    /// The price the client named, if any. Distinct from `suggestedPrice`,
+    /// which is a hint rather than a standing offer a driver can accept.
+    public let clientAmount: Double?
 
-    public init(id: String, pickup: String, destination: String, distance: String?, suggestedPrice: Double?, status: String, bidAmount: Double?, scheduledTime: String?, date: String?, amount: Double?, paymentMethodPreference: String? = nil) {
+    /// Only true for a positive offer — Leaf treats 0.0 as true, which would
+    /// otherwise render an "Accept $0.0" control on trips with no offer.
+    public let hasClientOffer: Bool
+
+    public init(id: String, pickup: String, destination: String, distance: String?, suggestedPrice: Double?, status: String, bidAmount: Double?, scheduledTime: String?, date: String?, amount: Double?, paymentMethodPreference: String? = nil, clientAmount: Double? = nil) {
+        self.clientAmount = clientAmount
+        self.hasClientOffer = (clientAmount ?? 0) > 0
         self.id = id
         self.pickup = pickup
         self.destination = destination
