@@ -83,6 +83,9 @@ public struct PartnerProxyBookingResponse: Content {
     public let etaMinutes: Int?
     public let claimToken: String?
     public let claimUrl: String?
+    /// Where the partner must go to pay before this trip is dispatched.
+    /// Nil when nothing is owed yet — a biddable trip is paid for at approval.
+    public let paymentUrl: String?
 
     public init(
         tripRequestId: UUID? = nil,
@@ -96,7 +99,8 @@ public struct PartnerProxyBookingResponse: Content {
         vehicleInfo: String? = nil,
         etaMinutes: Int? = nil,
         claimToken: String? = nil,
-        claimUrl: String? = nil
+        claimUrl: String? = nil,
+        paymentUrl: String? = nil
     ) {
         self.tripRequestId = tripRequestId
         self.label = label
@@ -110,5 +114,6 @@ public struct PartnerProxyBookingResponse: Content {
         self.etaMinutes = etaMinutes
         self.claimToken = claimToken
         self.claimUrl = claimUrl
+        self.paymentUrl = paymentUrl
     }
 }
