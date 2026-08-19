@@ -466,16 +466,17 @@ Authorization: Basic <credentials>
 `payment_method_types` is constrained by the currency of the charge. Sending a
 method that does not support the currency is rejected by the API.
 
-| Method | `payment_method_types` value | USD | ZWG |
-|---|---|:---:|:---:|
-| EcoCash | `ecocash` | ✅ | ✅ |
-| OneMoney | `onemoney` | ✅ | ✅ |
-| Visa/Mastercard | `card` | ✅ | ❌ |
-| ZimSwitch | `zimswitch` | ❌ | ✅ |
+| Method | `payment_method_types` value | USD | ZWG | Notes |
+|---|---|:---:|:---:|---|
+| EcoCash | `ecocash` | ✅ | ✅ | mobile money |
+| OneMoney | `onemoney` | ✅ | ✅ | mobile money |
+| Visa/Mastercard | `card` | ✅ | ❌ | international cards, checkout only |
+| ZimSwitch | `zimswitch` | ✅ | — | **local Zimbabwean USD cards**, checkout only |
 
-**`card` is USD-only.** ZWG card payments go through `zimswitch`, which is a
-separate rail — not a fallback the API applies for you. A ZWG checkout session
-requesting `card` will fail.
+**`card` is USD-only**, and it means *international* cards. Local Zimbabwean
+cards are a separate rail, `zimswitch`, which is also USD — not a ZWG
+equivalent of `card`. A USD checkout should normally offer both, or the many
+customers holding a local card cannot pay.
 
 Because of this, **card must not be offered as a payment option on ZWG
 trips**. The choice is made upstream, where the payment options are built for
