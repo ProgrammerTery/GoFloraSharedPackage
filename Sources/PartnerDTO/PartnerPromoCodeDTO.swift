@@ -53,6 +53,9 @@ public struct PartnerBidSummary: Content {
     public let bidAmount: Double?
     public let isApproved: Bool
     public let createdAt: Date?
+    /// Where the partner must go to pay for this trip before it is dispatched.
+    /// Nil when nothing is owed or the trip is already paid for.
+    public let paymentUrl: String?
 
     public init(
         pivotId: UUID? = nil,
@@ -60,7 +63,8 @@ public struct PartnerBidSummary: Content {
         driverName: String,
         bidAmount: Double? = nil,
         isApproved: Bool,
-        createdAt: Date? = nil
+        createdAt: Date? = nil,
+        paymentUrl: String? = nil
     ) {
         self.pivotId = pivotId
         self.driverId = driverId
@@ -68,5 +72,6 @@ public struct PartnerBidSummary: Content {
         self.bidAmount = bidAmount
         self.isApproved = isApproved
         self.createdAt = createdAt
+        self.paymentUrl = paymentUrl
     }
 }
