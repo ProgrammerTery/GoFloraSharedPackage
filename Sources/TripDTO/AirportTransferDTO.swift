@@ -45,6 +45,19 @@ public struct AirportTransferDetailsDTO: Content {
     public let numberOfPassengers: Int
     public let status: String
 
+    // MARK: Eligibility context (driver-facing)
+
+    /// Service tier this transfer requires. A driver may only claim it with a vehicle
+    /// registered in this tier — surfaced so the driver app can say WHICH tier, instead
+    /// of showing an unexplained empty list.
+    public let requiredServiceTypeID: UUID?
+    /// Human name of the required tier, e.g. "GoFloraTransfer".
+    public let requiredServiceTypeName: String?
+    /// The requesting driver's own vehicles that qualify for this transfer. Populated
+    /// only on the driver broadcast list; empty elsewhere. The driver picks one of these
+    /// when claiming, so a multi-vehicle fleet is no longer reduced to an arbitrary car.
+    public let eligibleVehicles: [EligibleVehicleDTO]
+
     public init(
         tripRequestID: UUID,
         flightNumber: String? = nil,
@@ -64,7 +77,10 @@ public struct AirportTransferDetailsDTO: Content {
         dropoffLocation: String,
         pickupTime: Date,
         numberOfPassengers: Int,
-        status: String
+        status: String,
+        requiredServiceTypeID: UUID? = nil,
+        requiredServiceTypeName: String? = nil,
+        eligibleVehicles: [EligibleVehicleDTO] = []
     ) {
         self.tripRequestID = tripRequestID
         self.flightNumber = flightNumber
@@ -85,6 +101,113 @@ public struct AirportTransferDetailsDTO: Content {
         self.pickupTime = pickupTime
         self.numberOfPassengers = numberOfPassengers
         self.status = status
+        self.requiredServiceTypeID = requiredServiceTypeID
+        self.requiredServiceTypeName = requiredServiceTypeName
+        self.eligibleVehicles = eligibleVehicles
+    }
+}
+
+// MARK: - Driver: Vehicle eligible to serve a transfer
+
+/// One of the driver's vehicles, with just enough detail to pick it in a list.
+public struct EligibleVehicleDTO: Content {
+    public let vehicleID: UUID
+    /// e.g. "White Toyota Noah - ABC 1234"
+    public let label: String
+    /// Tier this vehicle is registered under, e.g. "GoFloraTransfer".
+    public let serviceTypeName: String?
+    public let serviceTypeID: UUID?
+    /// "approved" | "pending" | "rejected" | "unverified"
+    public let verificationStatus: String
+    public let isVerified: Bool
+    /// The driver's currently-selected default vehicle.
+    public let isActive: Bool
+
+    public init(
+        vehicleID: UUID,
+        label: String,
+        serviceTypeName: String? = nil,
+        serviceTypeID: UUID? = nil,
+        verificationStatus: String = "unverified",
+        isVerified: Bool = false,
+        isActive: Bool = false
+    ) {
+        self.vehicleID = vehicleID
+        self.label = label
+        self.serviceTypeName = serviceTypeName
+        self.serviceTypeID = serviceTypeID
+        self.verificationStatus = verificationStatus
+        self.isVerified = isVerified
+        self.isActive = isActive
+    }
+}
+
+// MARK: - Driver: Transfer eligibility
+
+/// Why the driver's broadcast list looks the way it does.
+///
+/// The broadcast endpoint returns a bare array and deliberately answers `[]` rather than
+/// an error for every ineligibility (premium missing, no matching vehicle, unverified) so
+/// that a polling client doesn't flood the logs. The cost was that the driver app could
+/// not tell "nothing on offer right now" apart from "you are not allowed to see this",
+/// and showed "no transfers available" in both cases. This DTO carries that distinction.
+public struct TransferEligibilityDTO: Content {
+    /// True when the driver may see and claim transfers.
+    public let isEligible: Bool
+    public let isPremium: Bool
+    /// Driver owns at least one vehicle, whatever its tier.
+    public let hasAnyVehicle: Bool
+    /// Driver owns at least one vehicle in a transfer-capable tier.
+    public let hasMatchingVehicle: Bool
+    /// Driver owns a matching vehicle that has passed verification.
+    public let hasVerifiedMatchingVehicle: Bool
+    /// True when an unverified vehicle is actually blocking (ENFORCE_VEHICLE_VERIFICATION).
+    public let verificationRequired: Bool
+    /// Tiers that currently carry transfer work, e.g. ["GoFloraTransfer"].
+    public let requiredServiceTypeNames: [String]
+    /// Every vehicle the driver owns, flagged so the app can explain each one.
+    public let vehicles: [EligibleVehicleDTO]
+    /// Ready-to-display explanation of the current state.
+    public let message: String
+    /// Machine-readable reason: "eligible" | "not_premium" | "no_vehicle" |
+    /// "no_matching_vehicle" | "vehicle_unverified" | "no_transfer_tiers"
+    public let reason: String
+
+    public init(
+        isEligible: Bool,
+        isPremium: Bool,
+        hasAnyVehicle: Bool,
+        hasMatchingVehicle: Bool,
+        hasVerifiedMatchingVehicle: Bool,
+        verificationRequired: Bool,
+        requiredServiceTypeNames: [String],
+        vehicles: [EligibleVehicleDTO],
+        message: String,
+        reason: String
+    ) {
+        self.isEligible = isEligible
+        self.isPremium = isPremium
+        self.hasAnyVehicle = hasAnyVehicle
+        self.hasMatchingVehicle = hasMatchingVehicle
+        self.hasVerifiedMatchingVehicle = hasVerifiedMatchingVehicle
+        self.verificationRequired = verificationRequired
+        self.requiredServiceTypeNames = requiredServiceTypeNames
+        self.vehicles = vehicles
+        self.message = message
+        self.reason = reason
+    }
+}
+
+// MARK: - Driver: Accept a broadcast transfer
+
+/// Body for POST /api/driver/airport-transfers/:tripId/accept
+public struct AcceptTransferRequest: Content {
+    /// Vehicle the driver will serve the transfer with. Optional for older clients —
+    /// the server then picks a qualifying vehicle (preferring the active, verified one).
+    public let vehicleID: UUID?
+
+    public init(vehicleID: UUID? = nil) {
+        self.vehicleID = vehicleID
     }
 }
 
