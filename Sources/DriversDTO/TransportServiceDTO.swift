@@ -50,19 +50,40 @@ public struct TransportServiceDTO: Content {
 
 // MARK: - Transfer Tier (client-facing airport transfer picker)
 
-/// Presented to clients when they're picking an airport-transfer tier.
-/// Every entry has a priced fixed fare; unpriced tiers are hidden by the backend.
+/// One selectable airport-transfer **package** — i.e. one priced CommissionConfig,
+/// not one service type. A service type can carry several priced packages (e.g.
+/// GoFloraTransfer → "Goflora Standard" $10 and "GoFlora Premium" $35), and every
+/// one of them is offered to the client. Unpriced packages are hidden by the backend.
 public struct TransferTierDTO: Content {
     public let serviceTypeId: UUID
+    /// The CommissionConfig this price comes from. The client sends it back on create so
+    /// the server pins the exact package rather than re-resolving by priority — with two
+    /// same-priority packages, re-resolving could charge $10 for a $35 selection.
+    /// Optional so responses from an older backend still decode.
+    public let packageId: UUID?
+    /// Package name, e.g. "GoFlora Premium". This is the label the client picks.
     public let name: String
+    /// Owning service type's name, e.g. "GoFloraTransfer" — shown as context beneath
+    /// the package name so several packages of one tier are distinguishable.
+    public let serviceTypeName: String?
     public let description: String?
-    /// Fixed transfer price in cents. Sourced from the tier's active CommissionConfig.minTripAmount.
+    /// Fixed transfer price in cents. Sourced from this package's CommissionConfig.minTripAmount.
     public let fixedPriceCents: Int
     public let currency: String  // "USD"
 
-    public init(serviceTypeId: UUID, name: String, description: String? = nil, fixedPriceCents: Int, currency: String = "USD") {
+    public init(
+        serviceTypeId: UUID,
+        packageId: UUID? = nil,
+        name: String,
+        serviceTypeName: String? = nil,
+        description: String? = nil,
+        fixedPriceCents: Int,
+        currency: String = "USD"
+    ) {
         self.serviceTypeId = serviceTypeId
+        self.packageId = packageId
         self.name = name
+        self.serviceTypeName = serviceTypeName
         self.description = description
         self.fixedPriceCents = fixedPriceCents
         self.currency = currency
