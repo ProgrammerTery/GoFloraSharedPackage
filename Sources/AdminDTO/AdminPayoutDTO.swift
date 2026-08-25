@@ -74,16 +74,21 @@ public struct AdminPayoutDTO: Content {
     }
 }
 
+// `adminId` is optional across the three settlement requests below. The backend stamps
+// the acting admin from the authenticated token, so this field is an audit hint only: a
+// caller that omits it can neither block the action nor forge the stamp. It used to be
+// required, which let a portal session missing the id refuse every payout action.
+
 /// Approve payout request
 public struct ApprovePayoutRequest: Content {
-    public let adminId: String
+    public let adminId: String?
     public let notes: String?
     /// Required when Payonify B2C is enabled: driver's mobile number to pay out to
     public let mobileNumber: String?
     /// Required when Payonify B2C is enabled: "ecocash" or "onemoney"
     public let mobileProvider: String?
 
-    public init(adminId: String, notes: String? = nil, mobileNumber: String? = nil, mobileProvider: String? = nil) {
+    public init(adminId: String? = nil, notes: String? = nil, mobileNumber: String? = nil, mobileProvider: String? = nil) {
         self.adminId = adminId
         self.notes = notes
         self.mobileNumber = mobileNumber
@@ -93,10 +98,10 @@ public struct ApprovePayoutRequest: Content {
 
 /// Reject payout request
 public struct RejectPayoutRequest: Content {
-    public let adminId: String
+    public let adminId: String?
     public let reason: String
-    
-    public init(adminId: String, reason: String) {
+
+    public init(adminId: String? = nil, reason: String) {
         self.adminId = adminId
         self.reason = reason
     }
@@ -104,11 +109,11 @@ public struct RejectPayoutRequest: Content {
 
 /// Complete payout request
 public struct CompletePayoutRequest: Content {
-    public let adminId: String
+    public let adminId: String?
     public let reference: String
     public let notes: String?
-    
-    public init(adminId: String, reference: String, notes: String? = nil) {
+
+    public init(adminId: String? = nil, reference: String, notes: String? = nil) {
         self.adminId = adminId
         self.reference = reference
         self.notes = notes
