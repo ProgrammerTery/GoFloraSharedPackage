@@ -1,0 +1,11 @@
+# Candidate018 staff-attested partner approval events
+
+`ReservationPartnerApprovalRequestDTO` carries operationID, canonical decimal expectedVersion, presentationID and presentationDigest. `ReservationPartnerApprovalRevocationRequestDTO` adds approvalOperationID identifying the specific prior approval to revoke. Tenant/request/revision are independently authorized selectors, not body authority. Actor, event time, provider verification and policy are not caller fields. A stable operationID is the sole command retry key; transport uncertainty must not generate a new action or claim rollback.
+
+`ReservationPartnerApprovalEventReceiptDTO` contains exactly operationID, eventKind (approved or revoked), positive canonical resultingVersion and fixed staff_attested_not_provider_verified provenance. It is an immutable historical event receipt, not current effective approval. Replaying an approved event after revocation or quote replacement still returns that historical event. Receipts do not claim customer consent, payment, booking, inventory allocation or provider-verified evidence.
+
+The service must compare returned operationID/eventKind/resultingVersion (expected+1) with the command after authenticated execution. The receipt intentionally contains no scope identifiers, so standalone Codable decoding cannot prove the intended request/revision scope. Current effective state must be checked separately under backend rules; do not infer it from a historical receipt. Digest binding/authorization/freshness/raw duplicate keys are also service responsibilities.
+
+Types are additive candidate contracts only. No route activation, production grants, policy changes or automatic payment follows from them. Existing errors retain outcomeUnknown for uncertain transport outcomes; neither approval nor revocation is confirmed until an authentic receipt/status establishes it.
+
+Revocation rejects operationID equal to approvalOperationID, matching the SQL self-target prohibition. Genuine SQL replay exports `postgres-partner-approved.json` and `postgres-partner-revoked.json` crossdecode as historical events; replay provenance does not establish current effective approval. The exports came from the marker-verified disposable database, not handwritten receipt construction.

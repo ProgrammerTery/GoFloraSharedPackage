@@ -1,0 +1,13 @@
+# Candidate client request intake
+
+Persistence groundwork only; no HTTP endpoint or production activation. `ReservationClientRequestIntakeDTO` has exactly operationID, productKind, destination, timeZone, quantity, schedule. operationID is the sole idempotency source. Actor/customer and tenant authorization are server-derived/verified, never trusted from this body. Replays must compare the bound intent under backend rules, not create another request.
+
+Product kind is accommodation, tour or activity. Accommodation uses stay(checkIn, checkOut), actual local calendar dates with checkout after check-in. Tours/activities use slot(startsAt, endsAt), explicit UTC microsecond timestamps with end after start, together with an IANA display timezone. These are desired dates/times, not an allocated stock resource or confirmed supplier slot. Quantity means requested rooms for accommodation or requested participants for tours/activities; positive Int32 range, not inventory consumption. Destination is explicit nonblank text up to 2000 Unicode scalars; no NUL. Schedule validation does not imply availability. Backend independently validates timing and scope.
+
+No partner, price, currency, commercial policy, payment, actor, contact profile or generated request identity is accepted from the caller. No commercial defaults are invented. This intake does not charge, reserve stock, create consent or confirm a booking. No-charge means no payment action at this step, not a zero-priced reservation or a promise that later fulfillment is free. Initial quote policy remains a separate gated decision.
+
+`ReservationClientRequestIntakeReceiptDTO` contains only operationID/requestID/resultingVersion. Resulting version is exactly string `"0"`: the immutable intake receipt version, including replay after later request changes. It acknowledges receipt for processing only, not current state, supplier acceptance, booking, payment, availability or price.
+
+Types reject unknown/missing keys and incompatible kind/schedule pairs. Raw duplicate-key detection, identity verification, authorization and durable idempotency remain service responsibilities; Codable is not an authorization boundary.
+
+Producer evidence: `postgres-managed-intake-receipt-v1.json` is the actual synthetic receipt exported by the isolated PostgreSQL candidate013 regression, not handwritten DTO output. Shared tests crossdecode and round-trip its three fields. The no-admission-cutoff candidate accepts past schedule intentions; DTO calendar/order validation does not add an unapproved future-only cutoff. No customer PII or real transaction appears in the fixture.
