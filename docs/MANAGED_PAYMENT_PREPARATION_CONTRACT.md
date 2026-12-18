@@ -1,0 +1,9 @@
+# Candidate020 synthetic managed payment preparation
+
+Boundary agreed with the backend: tenant/request/revision are scoped path UUIDs; `ReservationManagedPaymentPreparationRequestDTO` accepts exactly operationID, expectedVersion (canonical decimal 0..<Int64.max), presentationID and lowercase SHA256 presentationDigest. One stable operationID binds the preparation and its retry; no second caller idempotency source. Actor, authoritative total/currency, provider account/scope, consent and staff-approval evidence are derived and checked server-side. No caller account proof, live flag, amount or approval/consent operation IDs are accepted.
+
+`ReservationManagedPaymentPreparationReceiptDTO` contains exactly operationID/requestID/revisionID plus preparationKind fixed to synthetic_no_dispatch. operationID identifies the stored preparation attempt. The receipt is not a checkout session, payment URL, provider dispatch, payment acceptance/settlement or booking. No invented state, amount, resulting version or external transaction ID is returned. The receiving adapter must correlate operation/request/revision to the command. DTO decoding alone does not establish authorization or durable success.
+
+This is additive unexposed SQL/adapter groundwork, not authorization for real payments or API activation. OutcomeUnknown remains transport uncertainty; preserve the same operation identity for recovery and never infer no charge, cancellation or rollback from a timeout. The candidate itself cannot dispatch payment. Existing policy/consent/approval/fence checks remain backend responsibilities.
+
+Producer evidence: `postgres-trusted-payment-receipt.json` is actual synthetic candidate020 SQL output from an isolated successful chain, not constructed DTO output. Shared tests crossdecode all four fields and round-trip operation/request/revision identity with the fixed synthetic_no_dispatch marker. This establishes format compatibility, not live payment readiness.

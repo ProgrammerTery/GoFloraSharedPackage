@@ -1,0 +1,11 @@
+# Candidate015 initial managed quote
+
+`ReservationInitialManagedQuoteRequestDTO` is the dedicated flat request for an existing policy-less client intake: operationID, canonical expectedVersion and explicit authored commercial terms. Tenant/request are scoped path selectors; no base revision is supplied because this is the first offer. The request requires partnerName, with externalReference optional; no supplier account or customer identity is fabricated. The same operationID and same payload must be retained on uncertain retry. No production endpoint is activated by this DTO.
+
+Price/currency/exponent, description/inclusions/payment and cancellation terms, schedule/timezone, units and expiry are explicit. No deposit, fee, caller policy, actor, customer or generated revision/presentation identifiers are accepted. DTO validation is structural; server authorization, supported currency, future expiry, database idempotency and duplicate-key checks remain separate.
+
+Candidate015 selects managed / supplier_review / after_approval server-side, matching the approved supplier-approval-before-payment default. An explicitly positive total requires settled payment later; an explicitly zero total requires none. Zero is never invented as a missing-price fallback. This creates no supplier approval, payment attempt, consent, inventory allocation or booking. Paid execution remains gated by the payment workflow, not enabled by creating an offer.
+
+`ReservationInitialManagedQuoteReceiptDTO` has exactly operationID/requestID/revisionID/presentationID/presentationDigest/resultingVersion. No baseRevisionID exists. ResultingVersion is a positive canonical Int64 decimal string, not an assertion of current request state on replay. A receipt means initial offer creation only, never consent, paid status, supplier availability or confirmation. Later material changes create a new immutable offer and require fresh customer consent.
+
+Producer evidence: `postgres-initial-quote-receipt-v1.json` is genuine synthetic SQL output from the isolated candidate015 regression. Shared tests crossdecode and round-trip it and reject invented booking/payment/policy claims. This proves producer format compatibility, not production readiness.
